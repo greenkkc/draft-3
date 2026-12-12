@@ -1,0 +1,1926 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ShortFlix Mobile App - แอปพลิเคชันดูหนังสั้น</title>
+
+  <!-- Google Fonts: Prompt & Kanit -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Prompt', 'sans-serif'],
+            display: ['Kanit', 'sans-serif'],
+          },
+          colors: {
+            appBg: '#090A0D',
+            surface: '#14161D',
+            surfaceLight: '#1E212B',
+            accentRed: '#FF4D4D',
+            accentRedHover: '#E63939',
+            starGold: '#F5C518',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Hide scrollbars inside mobile viewport */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Heart Pop Animation */
+    @keyframes heartPop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.4); }
+      100% { transform: scale(1); }
+    }
+    .animate-heart {
+      animation: heartPop 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    /* Slide Up Bottom Sheet */
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Vertical Snap Feed */
+    .snap-feed {
+      scroll-snap-type: y mandatory;
+      scroll-behavior: smooth;
+    }
+    .snap-item {
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+    }
+
+    /* Desktop Fullscreen Mode (เมื่อเปิดบนจอคอมพิวเตอร์และเลือกโหมด Desktop View) */
+    body.desktop-wide-mode {
+      overflow-y: auto;
+      display: block;
+      padding: 0;
+    }
+    body.desktop-wide-mode #mobile-app-shell {
+      width: 100%;
+      max-width: 100%;
+      height: auto;
+      min-height: 100dvh;
+      max-height: none;
+      border-radius: 0;
+      border: none;
+      box-shadow: none;
+    }
+    body.desktop-wide-mode #mobile-app-shell > nav,
+    body.desktop-wide-mode #mobile-app-shell > .hidden.sm\:flex {
+      display: none !important;
+    }
+    body.desktop-wide-mode #mobile-app-shell > .relative.flex-1 {
+      min-height: 100dvh;
+      overflow: visible;
+    }
+
+    /* Netflix Desktop View Styles */
+    #netflix-desktop-view {
+      display: none;
+    }
+    body.desktop-wide-mode #mobile-app-shell > .relative.flex-1 > section.app-tab {
+      display: none !important;
+    }
+    body.desktop-wide-mode #netflix-desktop-view {
+      display: block;
+      min-height: 100dvh;
+      background: #090A0D;
+      padding-bottom: 5rem;
+    }
+    .nf-row-scroll::-webkit-scrollbar {
+      height: 6px;
+    }
+    .nf-row-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .nf-row-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 9999px;
+    }
+    .nf-row-scroll::-webkit-scrollbar-thumb:hover {
+      background: #FF4D4D;
+    }
+  </style>
+</head>
+<body class="bg-[#050507] text-gray-100 font-sans antialiased min-h-screen flex items-center justify-center sm:p-4 select-none overflow-hidden">
+
+  <!-- Desktop Layout Switcher Bar (แสดงบนหน้าจอคอมพิวเตอร์เพื่อให้สลับโหมดได้ง่าย) -->
+  <div id="desktop-layout-bar" class="hidden sm:flex fixed top-3 right-3 z-[90] items-center gap-1.5 bg-[#14161D]/95 backdrop-blur-md border border-white/15 p-1 rounded-full shadow-2xl text-[11px]">
+    <button type="button" onclick="setDesktopMode('mobile')" id="btn-mode-mobile" class="px-3 py-1 rounded-full font-medium bg-accentRed text-white transition-colors flex items-center gap-1.5">
+      <i class="fa-solid fa-mobile-screen-button"></i>
+      <span>กรอบมือถือ</span>
+    </button>
+    <button type="button" onclick="setDesktopMode('desktop')" id="btn-mode-desktop" class="px-3 py-1 rounded-full font-medium text-gray-300 hover:text-white transition-colors flex items-center gap-1.5">
+      <i class="fa-solid fa-desktop"></i>
+      <span>จอคอมพิวเตอร์</span>
+    </button>
+  </div>
+
+  <!-- Mobile App Device Frame (เต็มจอบนมือถือจริง, จำลองกรอบมือถือบนจอใหญ่) -->
+  <div id="mobile-app-shell" class="relative w-full h-[100dvh] sm:w-[412px] sm:h-[850px] sm:max-h-[94dvh] bg-appBg sm:rounded-[42px] sm:border-[8px] sm:border-[#22252E] sm:shadow-[0_25px_70px_rgba(0,0,0,0.85)] overflow-hidden flex flex-col">
+
+    <!-- Mobile Status Bar (จำลองแถบสถานะมือถือ) -->
+    <div class="hidden sm:flex items-center justify-between px-7 pt-3 pb-1.5 bg-appBg/95 text-[11px] font-semibold text-gray-300 z-30 shrink-0">
+      <span id="status-clock">13:16</span>
+      <div class="w-24 h-5 bg-black rounded-full border border-white/5 flex items-center justify-end px-2.5">
+        <span class="w-2 h-2 rounded-full bg-emerald-500/80"></span>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <i class="fa-solid fa-signal text-[10px]"></i>
+        <i class="fa-solid fa-wifi text-[10px]"></i>
+        <i class="fa-solid fa-battery-full text-xs"></i>
+      </div>
+    </div>
+
+    <!-- App Toast Notification -->
+    <div id="app-toast" class="absolute top-14 left-4 right-4 z-[80] pointer-events-none flex justify-center transition-all duration-300 opacity-0 -translate-y-3">
+      <div id="app-toast-inner" class="bg-[#1F222D]/95 backdrop-blur-md border border-white/15 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-xl flex items-center gap-2">
+        <i id="app-toast-icon" class="fa-solid fa-circle-check text-accentRed"></i>
+        <span id="app-toast-text">แจ้งเตือน</span>
+      </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- MAIN APP SCREENS CONTAINER -->
+    <!-- ========================================================== -->
+    <div class="relative flex-1 overflow-hidden">
+
+      <!-- TAB 1: HOME SCREEN (หน้าหลักแนะนำหนังสั้น) -->
+      <section id="tab-home" class="app-tab w-full h-full overflow-y-auto no-scrollbar pb-24">
+        <!-- App Top Header -->
+        <header class="sticky top-0 z-20 bg-appBg/90 backdrop-blur-md px-4 py-3 flex items-center justify-between border-b border-white/5">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-accentRed to-orange-500 flex items-center justify-center shadow-md shadow-accentRed/30">
+              <i class="fa-solid fa-play text-white text-xs ml-0.5"></i>
+            </div>
+            <span class="font-display font-bold text-xl tracking-tight text-white">
+              Short<span class="text-accentRed">Flix</span>
+            </span>
+          </div>
+          <div class="flex items-center gap-2">
+            <!-- ปุ่มอัปโหลดจะแสดงเฉพาะเมื่อเข้าสู่ระบบในฐานะเจ้าของแอป (Admin) เท่านั้น -->
+            <button id="header-admin-upload-btn" onclick="openUploadSheet()" class="hidden w-9 h-9 rounded-full bg-accentRed/15 border border-accentRed/40 items-center justify-center text-accentRed active:scale-95 transition-transform" title="อัปโหลดหนังสั้น (เฉพาะแอดมิน)">
+              <i class="fa-solid fa-plus text-sm"></i>
+            </button>
+            <button onclick="switchTab('explore')" class="w-9 h-9 rounded-full bg-surface flex items-center justify-center text-gray-300 active:scale-95 transition-transform">
+              <i class="fa-solid fa-magnifying-glass text-sm"></i>
+            </button>
+            <button onclick="showToast('ไม่มีการแจ้งเตือนใหม่ในขณะนี้', 'fa-bell text-starGold')" class="relative w-9 h-9 rounded-full bg-surface flex items-center justify-center text-gray-300 active:scale-95 transition-transform">
+              <i class="fa-regular fa-bell text-sm"></i>
+              <span class="absolute top-2 right-2.5 w-2 h-2 rounded-full bg-accentRed"></span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Featured Mobile Hero Card -->
+        <div class="px-4 pt-3">
+          <div onclick="openMobilePlayer(1)" class="relative rounded-3xl overflow-hidden aspect-[4/3] bg-surface border border-white/10 shadow-xl active:scale-[0.99] transition-transform cursor-pointer">
+            <img src="https://images.unsplash.com/photo-1536440136628-849c177e76a1?auto=format&fit=crop&w=800&q=80" alt="Featured" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/600x450/14161D/FF4D4D?text=ShortFlix'">
+            <div class="absolute inset-0 bg-gradient-to-t from-appBg via-appBg/45 to-transparent"></div>
+
+            <!-- Top Pill -->
+            <div class="absolute top-3 left-3 flex items-center gap-1.5 bg-black/60 backdrop-blur-md border border-white/10 px-2.5 py-1 rounded-full text-[10px] font-semibold text-accentRed">
+              <i class="fa-solid fa-fire"></i>
+              <span>แนะนำประจำสัปดาห์</span>
+            </div>
+
+            <!-- Bottom Info -->
+            <div class="absolute bottom-3.5 inset-x-3.5 space-y-2">
+              <h1 class="font-display font-bold text-xl text-white leading-snug">
+                คืนสุดท้ายที่สถานีรถไฟสายใต้
+              </h1>
+              <div class="flex items-center gap-2.5 text-[11px] text-gray-300">
+                <span class="flex items-center gap-1 text-starGold font-bold">
+                  <i class="fa-solid fa-star"></i>
+                  <span id="home-hero-rating">4.9</span>
+                </span>
+                <span>• ดราม่า</span>
+                <span>• 18 นาที</span>
+                <span class="flex items-center gap-1 text-accentRed font-medium">
+                  <i class="fa-solid fa-heart"></i>
+                  <span id="home-hero-likes">1,284</span>
+                </span>
+              </div>
+              <div class="flex items-center gap-2 pt-1">
+                <button onclick="openMobilePlayer(1); event.stopPropagation();" class="flex-1 bg-accentRed hover:bg-accentRedHover text-white font-semibold text-xs py-2.5 rounded-xl flex items-center justify-center gap-1.5 shadow-lg shadow-accentRed/30">
+                  <i class="fa-solid fa-play"></i>
+                  <span>ดูหนังสั้นเลย</span>
+                </button>
+                <button onclick="toggleLike(1, event)" class="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-md flex items-center justify-center text-white active:scale-90 transition-transform">
+                  <i id="home-hero-like-icon" class="fa-regular fa-heart text-base"></i>
+                </button>
+                <button onclick="openRatingSheet(1, event)" class="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-md flex items-center justify-center text-starGold active:scale-90 transition-transform">
+                  <i class="fa-solid fa-star text-base"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Horizontal Categories -->
+        <div class="px-4 pt-5">
+          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="home-cat-pills">
+            <button data-cat="ทั้งหมด" class="home-cat-btn px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap bg-accentRed text-white">ทั้งหมด</button>
+            <button data-cat="ดราม่า" class="home-cat-btn px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap bg-surface text-gray-300 border border-white/5">ดราม่า</button>
+            <button data-cat="ไซไฟ" class="home-cat-btn px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap bg-surface text-gray-300 border border-white/5">ไซไฟ</button>
+            <button data-cat="สยองขวัญ" class="home-cat-btn px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap bg-surface text-gray-300 border border-white/5">สยองขวัญ</button>
+            <button data-cat="ตลก" class="home-cat-btn px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap bg-surface text-gray-300 border border-white/5">ตลก</button>
+            <button data-cat="แอนิเมชัน" class="home-cat-btn px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap bg-surface text-gray-300 border border-white/5">แอนิเมชัน</button>
+          </div>
+        </div>
+
+        <!-- Short Film List (Mobile Cards) -->
+        <div class="px-4 pt-4 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h2 class="font-display font-semibold text-base text-white">หนังสั้นคัดสรรสำหรับคุณ</h2>
+            <span id="home-list-count" class="text-[11px] text-gray-400">8 เรื่อง</span>
+          </div>
+
+          <div id="home-movies-list" class="space-y-3.5">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: SWIPE FEED (ฟีดปัดดูตัวอย่างแนวตั้งแบบ Reels/TikTok) -->
+      <section id="tab-feed" class="app-tab hidden w-full h-full bg-black relative">
+        <!-- Floating Top Label -->
+        <div class="absolute top-3 inset-x-0 z-20 flex items-center justify-center pointer-events-none">
+          <span class="bg-black/45 backdrop-blur-md border border-white/10 px-3.5 py-1 rounded-full text-xs font-medium text-white">
+            ปัดขึ้น-ลงเพื่อเปลี่ยนเรื่อง • ฟีดตัวอย่างหนังสั้น
+          </span>
+        </div>
+
+        <!-- Vertical Snap Container -->
+        <div id="vertical-feed-container" class="w-full h-full overflow-y-scroll no-scrollbar snap-feed">
+          <!-- Feed items rendered by JS -->
+        </div>
+      </section>
+
+      <!-- TAB 3: EXPLORE & SEARCH (ค้นหาและจัดอันดับ) -->
+      <section id="tab-explore" class="app-tab hidden w-full h-full overflow-y-auto no-scrollbar pb-24 px-4 pt-3">
+        <h2 class="font-display font-bold text-xl text-white mb-3">ค้นหาหนังสั้น</h2>
+
+        <!-- Search Box -->
+        <div class="relative mb-4">
+          <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
+          <input 
+            type="text" 
+            id="mobile-search-input" 
+            placeholder="พิมพ์ชื่อเรื่อง, ผู้กำกับ หรือแนวหนัง..." 
+            class="w-full bg-surface border border-white/10 focus:border-accentRed rounded-2xl py-3 pl-9 pr-9 text-xs text-white placeholder-gray-400 focus:outline-none"
+          >
+          <button id="mobile-clear-search" onclick="clearMobileSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs">
+            <i class="fa-solid fa-circle-xmark"></i>
+          </button>
+        </div>
+
+        <!-- Sort Pills -->
+        <div class="flex items-center gap-2 mb-4 overflow-x-auto no-scrollbar">
+          <button onclick="setExploreSort('rating')" id="sort-pill-rating" class="explore-sort-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-accentRed text-white whitespace-nowrap">
+            <i class="fa-solid fa-star mr-1"></i> คะแนนสูงสุด
+          </button>
+          <button onclick="setExploreSort('likes')" id="sort-pill-likes" class="explore-sort-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-surface text-gray-300 whitespace-nowrap">
+            <i class="fa-solid fa-heart mr-1"></i> ถูกใจสูงสุด
+          </button>
+          <button onclick="setExploreSort('duration')" id="sort-pill-duration" class="explore-sort-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-surface text-gray-300 whitespace-nowrap">
+            <i class="fa-regular fa-clock mr-1"></i> ดูจบไว (สั้นสุด)
+          </button>
+        </div>
+
+        <!-- Search / Ranking Results -->
+        <div id="explore-results-list" class="space-y-3">
+          <!-- Rendered by JS -->
+        </div>
+      </section>
+
+      <!-- TAB 4: PROFILE & MY RATINGS (โปรไฟล์ รายการโปรด และประวัติให้คะแนน) -->
+      <section id="tab-profile" class="app-tab hidden w-full h-full overflow-y-auto no-scrollbar pb-24 px-4 pt-4">
+        <!-- User Header Card -->
+        <div class="bg-surface border border-white/10 rounded-3xl p-4 flex items-center gap-3.5 mb-4">
+          <div id="profile-avatar" class="w-14 h-14 rounded-2xl bg-gradient-to-br from-accentRed to-purple-600 flex items-center justify-center text-lg font-bold text-white shadow-lg shrink-0">
+            SF
+          </div>
+          <div class="flex-1 min-w-0">
+            <h2 id="profile-display-name" class="font-display font-bold text-base text-white truncate">ผู้เยี่ยมชม (Guest)</h2>
+            <p id="profile-username" class="text-xs text-gray-400">ยังไม่ได้เข้าสู่ระบบ</p>
+          </div>
+          <button id="auth-action-btn" onclick="openAuthModal()" class="px-3 py-1.5 rounded-full bg-accentRed text-white text-[11px] font-semibold shadow-md shadow-accentRed/25 active:scale-95 transition-transform">
+            เข้าสู่ระบบ
+          </button>
+        </div>
+
+        <!-- Admin-Only Studio Banner (ซ่อนจากผู้ใช้ทั่วไป แสดงเฉพาะแอดมินเจ้าของแอป) -->
+        <button id="profile-admin-upload-banner" onclick="openUploadSheet()" class="hidden w-full mb-5 bg-gradient-to-r from-accentRed/20 via-surfaceLight to-surface border border-accentRed/40 rounded-2xl p-3.5 items-center justify-between active:scale-[0.99] transition-all">
+          <div class="flex items-center gap-3 text-left">
+            <div class="w-10 h-10 rounded-xl bg-accentRed text-white flex items-center justify-center text-base shadow-md shadow-accentRed/30">
+              <i class="fa-solid fa-shield-halved"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-1.5">
+                <h3 class="font-display font-semibold text-xs text-white">โหมดเจ้าของแอป (Admin Upload)</h3>
+                <span class="text-[9px] bg-accentRed text-white px-1.5 py-0.2 rounded font-bold">ADMIN</span>
+              </div>
+              <p class="text-[11px] text-gray-300">เพิ่มหนังสั้นเรื่องใหม่ลงในแอปของคุณ</p>
+            </div>
+          </div>
+          <i class="fa-solid fa-circle-plus text-accentRed text-lg"></i>
+        </button>
+
+        <!-- User Activity Stats -->
+        <div class="grid grid-cols-3 gap-2.5 mb-6">
+          <div class="bg-surface border border-white/5 rounded-2xl p-3 text-center">
+            <div id="stat-liked-count" class="font-display font-bold text-xl text-accentRed">0</div>
+            <div class="text-[11px] text-gray-400 mt-0.5">กดถูกใจ</div>
+          </div>
+          <div class="bg-surface border border-white/5 rounded-2xl p-3 text-center">
+            <div id="stat-rated-count" class="font-display font-bold text-xl text-starGold">0</div>
+            <div class="text-[11px] text-gray-400 mt-0.5">ให้คะแนนแล้ว</div>
+          </div>
+          <div class="bg-surface border border-white/5 rounded-2xl p-3 text-center">
+            <div id="stat-fav-count" class="font-display font-bold text-xl text-white">0</div>
+            <div class="text-[11px] text-gray-400 mt-0.5">รายการโปรด</div>
+          </div>
+        </div>
+
+        <!-- Sub-tabs inside Profile -->
+        <div class="flex border-b border-white/10 mb-4">
+          <button onclick="switchProfileSubTab('rated')" id="subtab-rated" class="flex-1 pb-2.5 text-xs font-semibold text-accentRed border-b-2 border-accentRed">
+            ประวัติการให้คะแนน
+          </button>
+          <button onclick="switchProfileSubTab('favorites')" id="subtab-favorites" class="flex-1 pb-2.5 text-xs font-medium text-gray-400">
+            รายการโปรดที่บันทึก
+          </button>
+        </div>
+
+        <div id="profile-list-container" class="space-y-3">
+          <!-- Rendered by JS -->
+        </div>
+      </section>
+
+      <!-- ========================================================== -->
+      <!-- NETFLIX DESKTOP VIEW (โหมดคอมพิวเตอร์สไตล์ Netflix) -->
+      <!-- ========================================================== -->
+      <div id="netflix-desktop-view" class="w-full text-white">
+        <!-- Top Netflix-Style Navigation Bar -->
+        <header class="sticky top-0 z-30 bg-[#090A0D]/90 backdrop-blur-xl border-b border-white/10 px-6 lg:px-12 py-3.5 flex items-center justify-between gap-4 pr-56">
+          <div class="flex items-center gap-8">
+            <button type="button" onclick="resetNetflixFilters()" class="flex items-center gap-2.5 text-left group">
+              <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-accentRed to-orange-500 flex items-center justify-center shadow-lg shadow-accentRed/30">
+                <i class="fa-solid fa-play text-white text-sm ml-0.5"></i>
+              </div>
+              <span class="font-display font-bold text-2xl tracking-tight text-white">
+                Short<span class="text-accentRed">Flix</span>
+              </span>
+            </button>
+
+            <nav class="hidden md:flex items-center gap-5 text-sm font-medium text-gray-300">
+              <button type="button" onclick="resetNetflixFilters()" class="text-white font-semibold hover:text-accentRed transition-colors">หน้าหลัก</button>
+              <button type="button" onclick="scrollToNetflixRow('nf-row-top-rated')" class="hover:text-accentRed transition-colors">คะแนนสูงสุด</button>
+              <button type="button" onclick="scrollToNetflixRow('nf-row-categories')" class="hover:text-accentRed transition-colors">หมวดหมู่</button>
+              <button type="button" onclick="scrollToNetflixRow('nf-row-my-list')" class="hover:text-accentRed transition-colors">รายการของฉัน</button>
+            </nav>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <!-- Search Input for Desktop -->
+            <div class="relative w-56 lg:w-72">
+              <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
+              <input
+                type="text"
+                id="nf-search-input"
+                oninput="renderNetflixDesktop()"
+                placeholder="ค้นหาชื่อเรื่อง, ผู้กำกับ..."
+                class="w-full bg-surface border border-white/15 focus:border-accentRed rounded-full py-2 pl-9 pr-4 text-xs text-white placeholder-gray-400 focus:outline-none"
+              >
+            </div>
+
+            <!-- Admin Upload Button (เฉพาะแอดมิน) -->
+            <button
+              type="button"
+              id="nf-admin-upload-btn"
+              onclick="openUploadSheet()"
+              class="hidden items-center gap-1.5 px-3.5 py-2 rounded-full bg-accentRed hover:bg-accentRedHover text-white text-xs font-semibold shadow-md shadow-accentRed/30 transition-colors"
+            >
+              <i class="fa-solid fa-plus"></i>
+              <span>อัปโหลดหนัง</span>
+            </button>
+
+            <!-- Account / Login Button -->
+            <button
+              type="button"
+              onclick="openAuthModal()"
+              id="nf-auth-btn"
+              class="flex items-center gap-2 px-3.5 py-2 rounded-full bg-surface hover:bg-surfaceLight border border-white/15 text-xs font-medium text-gray-200 transition-colors"
+            >
+              <i class="fa-regular fa-user text-accentRed"></i>
+              <span id="nf-auth-label">เข้าสู่ระบบ</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Full-Bleed Hero Banner -->
+        <section id="nf-hero-banner" class="relative w-full h-[460px] lg:h-[540px] overflow-hidden">
+          <img
+            id="nf-hero-img"
+            src="https://images.unsplash.com/photo-1536440136628-849c177e76a1?auto=format&fit=crop&w=1600&q=80"
+            alt="Featured Short Film"
+            class="w-full h-full object-cover object-center"
+            onerror="this.src='https://placehold.co/1600x700/14161D/FF4D4D?text=ShortFlix+Featured'"
+          >
+          <div class="absolute inset-0 bg-gradient-to-r from-[#090A0D] via-[#090A0D]/75 to-transparent"></div>
+          <div class="absolute inset-0 bg-gradient-to-t from-[#090A0D] via-transparent to-[#090A0D]/40"></div>
+
+          <div class="relative z-10 h-full max-w-7xl mx-auto px-6 lg:px-12 flex flex-col justify-center space-y-4 max-w-3xl">
+            <div class="flex items-center gap-2.5">
+              <span class="px-2.5 py-1 rounded bg-accentRed text-white text-[11px] font-bold tracking-wider uppercase">
+                SHORTFLIX ORIGINAL
+              </span>
+              <span id="nf-hero-category" class="px-2.5 py-1 rounded bg-white/15 backdrop-blur-md text-xs font-medium text-gray-100">
+                ดราม่า
+              </span>
+              <span class="flex items-center gap-1 text-starGold text-xs font-bold bg-black/50 px-2.5 py-1 rounded">
+                <i class="fa-solid fa-star"></i>
+                <span id="nf-hero-rating">4.9</span>
+              </span>
+            </div>
+
+            <h1 id="nf-hero-title" class="font-display font-bold text-3xl sm:text-5xl lg:text-6xl text-white leading-tight drop-shadow-lg">
+              คืนสุดท้ายที่สถานีรถไฟสายใต้
+            </h1>
+
+            <p id="nf-hero-synopsis" class="text-sm lg:text-base text-gray-200 leading-relaxed line-clamp-3 max-w-2xl">
+              ท่ามกลางสายฝนโปรยปรายก่อนรถไฟขบวนสุดท้ายจะออกจากชานชาลา คนแปลกหน้าสองคนได้บังเอิญพบกันพร้อมกับความลับในกระเป๋าเดินทางใบเก่าที่จะเปลี่ยนความทรงจำของพวกเขาไปตลอดกาล
+            </p>
+
+            <p class="text-xs text-gray-300">
+              ผู้กำกับ: <strong id="nf-hero-director" class="text-white">ณัฐพล วงศ์สุวรรณ</strong> • ความยาว <span id="nf-hero-duration">18 นาที</span>
+            </p>
+
+            <div class="flex flex-wrap items-center gap-3 pt-2">
+              <button
+                type="button"
+                id="nf-hero-play-btn"
+                class="px-6 py-3 rounded-xl bg-white hover:bg-gray-200 text-black font-bold text-sm flex items-center gap-2 shadow-xl transition-all"
+              >
+                <i class="fa-solid fa-play"></i>
+                <span>รับชมเลย</span>
+              </button>
+
+              <button
+                type="button"
+                id="nf-hero-like-btn"
+                class="px-4 py-3 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/15 text-white font-medium text-sm flex items-center gap-2 transition-all"
+              >
+                <i id="nf-hero-like-icon" class="fa-regular fa-heart text-accentRed"></i>
+                <span>ถูกใจ (<span id="nf-hero-likes">1,284</span>)</span>
+              </button>
+
+              <button
+                type="button"
+                id="nf-hero-rate-btn"
+                class="px-4 py-3 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/15 text-starGold font-medium text-sm flex items-center gap-2 transition-all"
+              >
+                <i class="fa-solid fa-star"></i>
+                <span>ให้คะแนนดาว</span>
+              </button>
+
+              <button
+                type="button"
+                onclick="cycleNetflixHero()"
+                class="px-4 py-3 rounded-xl bg-surface/90 hover:bg-surfaceLight border border-white/15 text-gray-200 text-xs font-medium flex items-center gap-1.5 transition-all"
+                title="เปลี่ยนเรื่องเด่น"
+              >
+                <i class="fa-solid fa-shuffle"></i>
+                <span>เรื่องถัดไป</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Horizontal Netflix-Style Rows Container -->
+        <div class="max-w-7xl mx-auto px-6 lg:px-12 space-y-9 -mt-8 relative z-20">
+          <!-- Category Filter Strip -->
+          <div id="nf-row-categories" class="flex items-center gap-2 overflow-x-auto nf-row-scroll pb-2">
+            <button type="button" data-nfcat="ทั้งหมด" onclick="setNetflixCategory('ทั้งหมด')" class="nf-cat-pill px-4 py-1.5 rounded-full text-xs font-semibold bg-accentRed text-white whitespace-nowrap">ทั้งหมด</button>
+            <button type="button" data-nfcat="ดราม่า" onclick="setNetflixCategory('ดราม่า')" class="nf-cat-pill px-4 py-1.5 rounded-full text-xs font-medium bg-surface hover:bg-surfaceLight text-gray-300 border border-white/10 whitespace-nowrap">ดราม่า</button>
+            <button type="button" data-nfcat="ไซไฟ" onclick="setNetflixCategory('ไซไฟ')" class="nf-cat-pill px-4 py-1.5 rounded-full text-xs font-medium bg-surface hover:bg-surfaceLight text-gray-300 border border-white/10 whitespace-nowrap">ไซไฟ</button>
+            <button type="button" data-nfcat="สยองขวัญ" onclick="setNetflixCategory('สยองขวัญ')" class="nf-cat-pill px-4 py-1.5 rounded-full text-xs font-medium bg-surface hover:bg-surfaceLight text-gray-300 border border-white/10 whitespace-nowrap">สยองขวัญ</button>
+            <button type="button" data-nfcat="ตลก" onclick="setNetflixCategory('ตลก')" class="nf-cat-pill px-4 py-1.5 rounded-full text-xs font-medium bg-surface hover:bg-surfaceLight text-gray-300 border border-white/10 whitespace-nowrap">ตลก</button>
+            <button type="button" data-nfcat="แอนิเมชัน" onclick="setNetflixCategory('แอนิเมชัน')" class="nf-cat-pill px-4 py-1.5 rounded-full text-xs font-medium bg-surface hover:bg-surfaceLight text-gray-300 border border-white/10 whitespace-nowrap">แอนิเมชัน</button>
+          </div>
+
+          <!-- Row 1: Trending / All Filtered -->
+          <section class="space-y-3">
+            <h2 id="nf-trending-heading" class="font-display font-bold text-lg lg:text-xl text-white flex items-center gap-2">
+              <span class="w-1 h-5 bg-accentRed rounded-full"></span>
+              <span>หนังสั้นแนะนำสำหรับคุณ</span>
+            </h2>
+            <div id="nf-row-trending" class="flex gap-4 overflow-x-auto nf-row-scroll pb-3">
+              <!-- Rendered by JS -->
+            </div>
+          </section>
+
+          <!-- Row 2: Top Rated -->
+          <section id="nf-row-top-rated" class="space-y-3">
+            <h2 class="font-display font-bold text-lg lg:text-xl text-white flex items-center gap-2">
+              <span class="w-1 h-5 bg-starGold rounded-full"></span>
+              <span>อันดับคะแนนดาวสูงสุด</span>
+            </h2>
+            <div id="nf-row-top-rated-cards" class="flex gap-4 overflow-x-auto nf-row-scroll pb-3">
+              <!-- Rendered by JS -->
+            </div>
+          </section>
+
+          <!-- Row 3: My Favorites & Rated -->
+          <section id="nf-row-my-list" class="space-y-3">
+            <h2 class="font-display font-bold text-lg lg:text-xl text-white flex items-center gap-2">
+              <span class="w-1 h-5 bg-emerald-400 rounded-full"></span>
+              <span>รายการที่ฉันถูกใจ / บันทึก / ให้คะแนน</span>
+            </h2>
+            <div id="nf-row-mylist-cards" class="flex gap-4 overflow-x-auto nf-row-scroll pb-3">
+              <!-- Rendered by JS -->
+            </div>
+          </section>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- BOTTOM TAB NAVIGATION BAR (แถบเมนูด้านล่างสำหรับมือถือ) -->
+    <!-- ========================================================== -->
+    <nav class="shrink-0 bg-appBg/95 backdrop-blur-lg border-t border-white/10 px-2 py-2 flex items-center justify-around z-30">
+      <button onclick="switchTab('home')" id="nav-btn-home" class="nav-tab-btn flex flex-col items-center gap-1 text-accentRed px-3 py-1">
+        <i class="fa-solid fa-house text-base"></i>
+        <span class="text-[10px] font-medium">หน้าหลัก</span>
+      </button>
+      <button onclick="switchTab('feed')" id="nav-btn-feed" class="nav-tab-btn flex flex-col items-center gap-1 text-gray-400 px-3 py-1">
+        <i class="fa-solid fa-clapperboard text-base"></i>
+        <span class="text-[10px] font-medium">ฟีดปัดดู</span>
+      </button>
+      <button onclick="switchTab('explore')" id="nav-btn-explore" class="nav-tab-btn flex flex-col items-center gap-1 text-gray-400 px-3 py-1">
+        <i class="fa-solid fa-compass text-base"></i>
+        <span class="text-[10px] font-medium">ค้นหา</span>
+      </button>
+      <button onclick="switchTab('profile')" id="nav-btn-profile" class="nav-tab-btn relative flex flex-col items-center gap-1 text-gray-400 px-3 py-1">
+        <span id="nav-profile-dot" class="hidden absolute top-1 right-2.5 w-2 h-2 rounded-full bg-accentRed"></span>
+        <i class="fa-solid fa-user text-base"></i>
+        <span class="text-[10px] font-medium">ของฉัน</span>
+      </button>
+    </nav>
+
+    <!-- ========================================================== -->
+    <!-- FULLSCREEN VIDEO PLAYER MODAL (หน้าต่างดูหนังและให้คะแนน) -->
+    <!-- ========================================================== -->
+    <div id="mobile-player-screen" class="fixed inset-0 z-[70] hidden flex-col bg-appBg overflow-y-auto no-scrollbar">
+      <div class="max-w-5xl w-full mx-auto flex flex-col min-h-full">
+        <!-- Top Back Bar -->
+        <div class="sticky top-0 z-20 bg-appBg/90 backdrop-blur-md px-4 py-3 flex items-center justify-between border-b border-white/10">
+          <button onclick="closeMobilePlayer()" class="flex items-center gap-2 text-xs font-semibold text-gray-200 hover:text-accentRed py-1 px-2 rounded-lg bg-surface">
+            <i class="fa-solid fa-arrow-left"></i>
+            <span>ย้อนกลับ</span>
+          </button>
+          <span id="player-category-pill" class="px-2.5 py-0.5 rounded-full bg-accentRed/20 text-accentRed text-[11px] font-semibold">ดราม่า</span>
+          <button onclick="copyMobileShare()" class="w-8 h-8 rounded-full bg-surface flex items-center justify-center text-gray-300 hover:text-white">
+            <i class="fa-solid fa-share-nodes text-xs"></i>
+          </button>
+        </div>
+
+        <!-- Video Stage -->
+        <div class="relative w-full aspect-video bg-black flex items-center justify-center overflow-hidden">
+          <video id="mobile-video" class="w-full h-full object-contain" playsinline preload="metadata">
+            <source id="mobile-video-source" src="" type="video/mp4">
+          </video>
+
+          <!-- YouTube Embed Iframe -->
+          <iframe id="mobile-youtube-frame" class="hidden w-full h-full border-0" src="" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>
+
+          <!-- Center Play Button -->
+          <button id="mobile-center-play" onclick="toggleMobilePlay()" class="absolute w-16 h-16 rounded-full bg-accentRed/90 text-white flex items-center justify-center text-2xl shadow-2xl">
+            <i class="fa-solid fa-play ml-1"></i>
+          </button>
+
+          <!-- Bottom MP4 Controls -->
+          <div class="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/90 to-transparent px-4 py-2.5 flex items-center gap-3">
+            <button id="mobile-play-btn" onclick="toggleMobilePlay()" class="text-white text-xs w-6">
+              <i class="fa-solid fa-play"></i>
+            </button>
+            <input type="range" id="mobile-progress" value="0" min="0" max="100" step="0.1" class="flex-1 h-1 bg-white/30 rounded-lg accent-accentRed cursor-pointer">
+            <span id="mobile-time" class="text-[11px] font-mono text-gray-300">00:00</span>
+          </div>
+        </div>
+
+        <!-- Movie Info & Rating Bar -->
+        <div class="p-4 sm:p-6 space-y-4 flex-1">
+          <div>
+            <h2 id="player-title" class="font-display font-bold text-xl sm:text-2xl text-white">ชื่อเรื่อง</h2>
+            <p class="text-xs text-gray-400 mt-1">
+              ผู้กำกับ: <span id="player-director" class="text-gray-200">ชื่อผู้กำกับ</span> • <span id="player-duration">15 นาที</span>
+            </p>
+          </div>
+
+          <!-- Action Buttons: Like, Rate Stars, Save -->
+          <div class="grid grid-cols-3 gap-2.5">
+            <button id="player-like-btn" onclick="handlePlayerLike()" class="py-2.5 px-3 rounded-2xl bg-surface border border-white/10 flex flex-col items-center justify-center gap-1 text-xs font-medium text-gray-200 transition-all">
+              <i id="player-like-icon" class="fa-regular fa-heart text-base"></i>
+              <span>ถูกใจ (<span id="player-like-count">0</span>)</span>
+            </button>
+
+            <button onclick="openRatingSheet(currentPlayerMovieId, event)" class="py-2.5 px-3 rounded-2xl bg-surface border border-starGold/30 flex flex-col items-center justify-center gap-1 text-xs font-medium text-starGold transition-all">
+              <div class="flex items-center gap-1 font-bold text-sm">
+                <i class="fa-solid fa-star"></i>
+                <span id="player-avg-rating">4.9</span>
+              </div>
+              <span id="player-rate-label" class="text-[11px]">ให้คะแนนดาว</span>
+            </button>
+
+            <button onclick="handlePlayerFav()" class="py-2.5 px-3 rounded-2xl bg-surface border border-white/10 flex flex-col items-center justify-center gap-1 text-xs font-medium text-gray-200 transition-all">
+              <i id="player-fav-icon" class="fa-regular fa-bookmark text-base"></i>
+              <span id="player-fav-text">บันทึก</span>
+            </button>
+          </div>
+
+          <p id="player-synopsis" class="text-xs sm:text-sm text-gray-300 leading-relaxed bg-surface/60 p-3.5 rounded-2xl border border-white/5">
+            เรื่องย่อ...
+          </p>
+
+          <!-- Comments Section -->
+          <div class="space-y-3 pt-2">
+            <h3 class="font-display font-semibold text-sm text-white">
+              ความคิดเห็นผู้ชม (<span id="player-comment-count">0</span>)
+            </h3>
+            <form onsubmit="submitMobileComment(event)" class="flex gap-2">
+              <input type="text" id="mobile-comment-input" required placeholder="แสดงความคิดเห็นของคุณ..." class="flex-1 bg-surface border border-white/10 focus:border-accentRed rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none">
+              <button type="submit" class="px-4 py-2.5 rounded-xl bg-accentRed text-white text-xs font-semibold">ส่ง</button>
+            </form>
+            <div id="player-comments-list" class="space-y-2 pb-8"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- BOTTOM SHEET MODAL FOR 1-5 STAR RATING (หน้าต่างให้คะแนนดาว) -->
+    <!-- ========================================================== -->
+    <div id="rating-sheet-backdrop" onclick="closeRatingSheet()" class="absolute inset-0 z-50 hidden bg-black/70 backdrop-blur-xs items-end">
+      <div onclick="event.stopPropagation()" class="w-full bg-surface border-t border-white/15 rounded-t-3xl p-5 pb-8 space-y-4 animate-slide-up">
+        <!-- Drag Handle -->
+        <div class="w-10 h-1 bg-white/20 rounded-full mx-auto"></div>
+
+        <div class="text-center space-y-1">
+          <span class="text-[11px] font-semibold text-starGold uppercase tracking-wider">ให้คะแนนหนังสั้น</span>
+          <h3 id="sheet-movie-title" class="font-display font-bold text-base text-white line-clamp-1">ชื่อเรื่อง</h3>
+          <p class="text-xs text-gray-400">คะแนนเฉลี่ยปัจจุบัน <strong id="sheet-avg-score" class="text-starGold">4.8</strong> / 5.0 (<span id="sheet-votes-count">0</span> โหวต)</p>
+        </div>
+
+        <!-- 5 Large Touch Stars -->
+        <div class="flex items-center justify-center gap-3 py-2" id="sheet-stars-row">
+          <button type="button" onclick="selectSheetStar(1)" data-star="1" class="sheet-star text-3xl text-gray-600 active:scale-125 transition-transform p-1">
+            <i class="fa-solid fa-star"></i>
+          </button>
+          <button type="button" onclick="selectSheetStar(2)" data-star="2" class="sheet-star text-3xl text-gray-600 active:scale-125 transition-transform p-1">
+            <i class="fa-solid fa-star"></i>
+          </button>
+          <button type="button" onclick="selectSheetStar(3)" data-star="3" class="sheet-star text-3xl text-gray-600 active:scale-125 transition-transform p-1">
+            <i class="fa-solid fa-star"></i>
+          </button>
+          <button type="button" onclick="selectSheetStar(4)" data-star="4" class="sheet-star text-3xl text-gray-600 active:scale-125 transition-transform p-1">
+            <i class="fa-solid fa-star"></i>
+          </button>
+          <button type="button" onclick="selectSheetStar(5)" data-star="5" class="sheet-star text-3xl text-gray-600 active:scale-125 transition-transform p-1">
+            <i class="fa-solid fa-star"></i>
+          </button>
+        </div>
+
+        <p id="sheet-rating-caption" class="text-center text-xs font-medium text-starGold h-4">แตะที่ดาวเพื่อให้คะแนน</p>
+
+        <div class="flex gap-2.5 pt-1">
+          <button onclick="closeRatingSheet()" class="flex-1 py-3 rounded-2xl bg-surfaceLight text-gray-300 text-xs font-semibold">ยกเลิก</button>
+          <button onclick="confirmSheetRating()" class="flex-1 py-3 rounded-2xl bg-accentRed text-white text-xs font-semibold shadow-lg shadow-accentRed/25">ยืนยันคะแนน</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- UPLOAD SHORT FILM MODAL (หน้าต่างอัปโหลดหนังสั้นสำหรับครีเอเตอร์) -->
+    <!-- ========================================================== -->
+    <div id="upload-sheet-backdrop" onclick="closeUploadSheet()" class="absolute inset-0 z-50 hidden bg-black/75 backdrop-blur-xs items-end">
+      <div onclick="event.stopPropagation()" class="w-full bg-surface border-t border-white/15 rounded-t-3xl p-5 pb-7 space-y-3.5 animate-slide-up max-h-[88%] overflow-y-auto no-scrollbar">
+        <div class="w-10 h-1 bg-white/20 rounded-full mx-auto"></div>
+
+        <div class="flex items-center justify-between">
+          <h3 class="font-display font-bold text-base text-white flex items-center gap-2">
+            <i class="fa-solid fa-cloud-arrow-up text-accentRed"></i>
+            <span>อัปโหลดหนังสั้นใหม่</span>
+          </h3>
+          <button onclick="closeUploadSheet()" class="text-gray-400 hover:text-white text-sm">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <form onsubmit="submitNewShortFilm(event)" class="space-y-3">
+          <div>
+            <label class="block text-[11px] text-gray-300 mb-1">ชื่อเรื่องหนังสั้น *</label>
+            <input type="text" id="up-title" required placeholder="เช่น เสียงฝนในคืนวันศุกร์" class="w-full bg-appBg border border-white/10 focus:border-accentRed rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none">
+          </div>
+
+          <div>
+            <label class="block text-[11px] text-gray-300 mb-1">ลิงก์ YouTube (ไม่บังคับ)</label>
+            <input type="text" id="up-youtube-url" placeholder="https://www.youtube.com/watch?v=...&t=1028s" class="w-full bg-appBg border border-white/10 focus:border-accentRed rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none">
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] text-gray-300 mb-1">หมวดหมู่ *</label>
+              <select id="up-category" class="w-full bg-appBg border border-white/10 focus:border-accentRed rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none">
+                <option value="ดราม่า">ดราม่า</option>
+                <option value="ไซไฟ">ไซไฟ</option>
+                <option value="สยองขวัญ">สยองขวัญ</option>
+                <option value="ตลก">ตลก</option>
+                <option value="แอนิเมชัน">แอนิเมชัน</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] text-gray-300 mb-1">ความยาว (นาที) *</label>
+              <input type="number" id="up-duration" min="1" max="60" value="12" required class="w-full bg-appBg border border-white/10 focus:border-accentRed rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] text-gray-300 mb-1">ชื่อผู้กำกับ / ช่องครีเอเตอร์ *</label>
+            <input type="text" id="up-director" required placeholder="ระบุชื่อผู้กำกับ" class="w-full bg-appBg border border-white/10 focus:border-accentRed rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none">
+          </div>
+
+          <div>
+            <label class="block text-[11px] text-gray-300 mb-1">เรื่องย่อสั้นๆ *</label>
+            <textarea id="up-synopsis" rows="2" required placeholder="เล่าเรื่องย่อให้น่าติดตาม..." class="w-full bg-appBg border border-white/10 focus:border-accentRed rounded-xl px-3 py-2 text-xs text-white focus:outline-none"></textarea>
+          </div>
+
+          <div class="bg-appBg/80 border border-dashed border-white/20 rounded-xl p-3 text-center space-y-1">
+            <i class="fa-solid fa-film text-accentRed text-base"></i>
+            <p class="text-[11px] text-gray-300">แนบไฟล์วิดีโอตัวอย่างอัตโนมัติ (HD 1080p Ready)</p>
+          </div>
+
+          <div class="flex gap-2.5 pt-1">
+            <button type="button" onclick="closeUploadSheet()" class="flex-1 py-2.5 rounded-xl bg-surfaceLight text-gray-300 text-xs font-semibold">ยกเลิก</button>
+            <button type="submit" class="flex-1 py-2.5 rounded-xl bg-accentRed text-white text-xs font-semibold shadow-lg shadow-accentRed/25">เผยแพร่หนังสั้น</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- LOGIN / REGISTER MODAL (หน้าต่างเข้าสู่ระบบและสมัครสมาชิก) -->
+    <!-- ========================================================== -->
+    <div id="auth-modal-backdrop" onclick="closeAuthModal()" class="absolute inset-0 z-50 hidden bg-black/80 backdrop-blur-xs items-center justify-center p-4">
+      <div onclick="event.stopPropagation()" class="w-full bg-surface border border-white/15 rounded-3xl p-5 space-y-4 animate-fade-in">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <div class="w-7 h-7 rounded-lg bg-accentRed flex items-center justify-center text-white text-xs">
+              <i class="fa-solid fa-play ml-0.5"></i>
+            </div>
+            <h3 id="auth-modal-title" class="font-display font-bold text-base text-white">เข้าสู่ระบบ ShortFlix</h3>
+          </div>
+          <button onclick="closeAuthModal()" class="text-gray-400 hover:text-white">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <!-- Auth Mode Switch -->
+        <div class="grid grid-cols-2 bg-appBg p-1 rounded-xl text-xs font-medium">
+          <button type="button" id="auth-tab-login" onclick="setAuthMode('login')" class="py-1.5 rounded-lg bg-accentRed text-white">เข้าสู่ระบบ</button>
+          <button type="button" id="auth-tab-register" onclick="setAuthMode('register')" class="py-1.5 rounded-lg text-gray-400">สมัครสมาชิกใหม่</button>
+        </div>
+
+        <form onsubmit="submitAuthForm(event)" class="space-y-3">
+          <div id="auth-name-field" class="hidden">
+            <label class="block text-[11px] text-gray-300 mb-1">ชื่อที่แสดงในแอป</label>
+            <input type="text" id="auth-name-input" placeholder="เช่น นนทกร รักหนัง" class="w-full bg-appBg border border-white/10 focus:border-accentRed rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none">
+          </div>
+
+          <div>
+            <label class="block text-[11px] text-gray-300 mb-1">อีเมล</label>
+            <input type="email" id="auth-email-input" required placeholder="viewer@shortflix.app" value="viewer@shortflix.app" class="w-full bg-appBg border border-white/10 focus:border-accentRed rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none">
+          </div>
+
+          <div>
+            <label class="block text-[11px] text-gray-300 mb-1">รหัสผ่าน</label>
+            <input type="password" id="auth-pass-input" required placeholder="••••••••" value="123456" class="w-full bg-appBg border border-white/10 focus:border-accentRed rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none">
+          </div>
+
+          <!-- ปุ่มลัดสำหรับเจ้าของแอปเข้าสู่ระบบแอดมิน -->
+          <div class="flex items-center justify-between text-[11px] text-gray-400 pt-0.5">
+            <span>เจ้าของแอป?</span>
+            <button type="button" onclick="fillAdminCredentials()" class="text-accentRed hover:underline font-medium">
+              กรอกบัญชีแอดมิน (admin@shortflix.app)
+            </button>
+          </div>
+
+          <button type="submit" id="auth-submit-btn" class="w-full py-2.5 rounded-xl bg-accentRed hover:bg-accentRedHover text-white text-xs font-semibold shadow-lg shadow-accentRed/25">
+            เข้าสู่ระบบทันที
+          </button>
+        </form>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- JavaScript App Logic -->
+  <script>
+    // ==========================================
+    // 1. คลังข้อมูลหนังสั้น & ตัวแปรสถานะ (State & Data)
+    // ==========================================
+    let netflixCategory = 'ทั้งหมด';
+    let netflixHeroIndex = 0;
+
+    function isDesktopViewport() {
+      return window.innerWidth >= 640;
+    }
+
+    function setDesktopMode(mode, silent = false) {
+      const isDesktop = mode === 'desktop';
+      document.body.classList.toggle('desktop-wide-mode', isDesktop);
+
+      const btnMobile = document.getElementById('btn-mode-mobile');
+      const btnDesktop = document.getElementById('btn-mode-desktop');
+      if (btnMobile && btnDesktop) {
+        btnMobile.className = !isDesktop
+          ? 'px-3 py-1 rounded-full font-medium bg-accentRed text-white transition-colors flex items-center gap-1.5'
+          : 'px-3 py-1 rounded-full font-medium text-gray-300 hover:text-white transition-colors flex items-center gap-1.5';
+        btnDesktop.className = isDesktop
+          ? 'px-3 py-1 rounded-full font-medium bg-accentRed text-white transition-colors flex items-center gap-1.5'
+          : 'px-3 py-1 rounded-full font-medium text-gray-300 hover:text-white transition-colors flex items-center gap-1.5';
+      }
+
+      if (isDesktop) {
+        renderNetflixDesktop();
+      }
+
+      if (!silent) {
+        showToast(
+          isDesktop ? 'เปิดโหมดคอมพิวเตอร์สไตล์ Netflix แล้ว' : 'สลับเป็นโหมดกรอบจำลองมือถือแล้ว',
+          isDesktop ? 'fa-tv text-accentRed' : 'fa-mobile-screen-button text-accentRed'
+        );
+      }
+    }
+
+    function cycleNetflixHero() {
+      if (movies.length === 0) return;
+      netflixHeroIndex = (netflixHeroIndex + 1) % movies.length;
+      renderNetflixHero();
+    }
+
+    function setNetflixCategory(cat) {
+      netflixCategory = cat;
+      document.querySelectorAll('.nf-cat-pill').forEach(pill => {
+        const active = pill.dataset.nfcat === cat;
+        pill.className = active
+          ? 'nf-cat-pill px-4 py-1.5 rounded-full text-xs font-semibold bg-accentRed text-white whitespace-nowrap'
+          : 'nf-cat-pill px-4 py-1.5 rounded-full text-xs font-medium bg-surface hover:bg-surfaceLight text-gray-300 border border-white/10 whitespace-nowrap';
+      });
+      renderNetflixDesktop();
+    }
+
+    function resetNetflixFilters() {
+      netflixCategory = 'ทั้งหมด';
+      const searchEl = document.getElementById('nf-search-input');
+      if (searchEl) searchEl.value = '';
+      setNetflixCategory('ทั้งหมด');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function scrollToNetflixRow(elementId) {
+      const el = document.getElementById(elementId);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    function renderNetflixHero() {
+      if (movies.length === 0) return;
+      const hero = movies[netflixHeroIndex % movies.length];
+
+      document.getElementById('nf-hero-img').src = hero.poster;
+      document.getElementById('nf-hero-category').textContent = hero.category;
+      document.getElementById('nf-hero-rating').textContent = getAvgRating(hero);
+      document.getElementById('nf-hero-title').textContent = hero.title;
+      document.getElementById('nf-hero-synopsis').textContent = hero.synopsis;
+      document.getElementById('nf-hero-director').textContent = hero.director;
+      document.getElementById('nf-hero-duration').textContent = `${hero.duration} นาที`;
+      document.getElementById('nf-hero-likes').textContent = fmtNum(hero.likes);
+
+      const likeIcon = document.getElementById('nf-hero-like-icon');
+      likeIcon.className = hero.isLiked ? 'fa-solid fa-heart text-accentRed animate-heart' : 'fa-regular fa-heart text-accentRed';
+
+      document.getElementById('nf-hero-play-btn').onclick = () => openMobilePlayer(hero.id);
+      document.getElementById('nf-hero-like-btn').onclick = (e) => toggleLike(hero.id, e);
+      document.getElementById('nf-hero-rate-btn').onclick = (e) => openRatingSheet(hero.id, e);
+    }
+
+    function buildNetflixCard(movie) {
+      const avg = getAvgRating(movie);
+      return `
+        <div onclick="openMobilePlayer(${movie.id})" class="group shrink-0 w-64 sm:w-72 bg-surface hover:bg-surfaceLight border border-white/10 hover:border-white/25 rounded-2xl overflow-hidden transition-all duration-300 hover:-translate-y-1 cursor-pointer shadow-lg">
+          <div class="relative aspect-video bg-black overflow-hidden">
+            <img src="${movie.poster}" alt="${movie.title}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" onerror="this.src='https://placehold.co/480x270/14161D/FF4D4D?text=ShortFlix'">
+            <div class="absolute inset-0 bg-gradient-to-t from-surface via-transparent to-black/30"></div>
+            <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-black/75 text-[10px] font-semibold text-white">${movie.category}</span>
+            <span class="absolute bottom-2 right-2.5 px-2 py-0.5 rounded bg-black/80 text-[10px] text-gray-200">${movie.duration} นาที</span>
+            <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/35">
+              <div class="w-11 h-11 rounded-full bg-accentRed text-white flex items-center justify-center shadow-lg">
+                <i class="fa-solid fa-play ml-0.5 text-sm"></i>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-3.5 space-y-2">
+            <h3 class="font-display font-semibold text-sm text-white truncate group-hover:text-accentRed transition-colors">${movie.title}</h3>
+            <p class="text-[11px] text-gray-400 truncate">${movie.director}</p>
+            <div class="flex items-center justify-between pt-1 border-t border-white/5 text-xs">
+              <button type="button" onclick="openRatingSheet(${movie.id}, event)" class="flex items-center gap-1 text-starGold font-bold hover:underline">
+                <i class="fa-solid fa-star"></i>
+                <span>${avg}</span>
+                ${movie.userRating > 0 ? `<span class="text-[10px] bg-starGold/20 px-1.5 py-0.2 rounded">คุณ:${movie.userRating}★</span>` : ''}
+              </button>
+              <button type="button" onclick="toggleLike(${movie.id}, event)" class="flex items-center gap-1 ${movie.isLiked ? 'text-accentRed font-semibold' : 'text-gray-300 hover:text-accentRed'}">
+                <i class="${movie.isLiked ? 'fa-solid' : 'fa-regular'} fa-heart"></i>
+                <span>${fmtNum(movie.likes)}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderNetflixDesktop() {
+      renderNetflixHero();
+
+      const q = (document.getElementById('nf-search-input')?.value || '').trim().toLowerCase();
+      const filtered = movies.filter(m => {
+        const matchCat = netflixCategory === 'ทั้งหมด' || m.category === netflixCategory;
+        const matchQ = !q ||
+          m.title.toLowerCase().includes(q) ||
+          m.director.toLowerCase().includes(q) ||
+          m.category.toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+
+      const headingEl = document.getElementById('nf-trending-heading');
+      if (headingEl) {
+        headingEl.innerHTML = `<span class="w-1 h-5 bg-accentRed rounded-full"></span><span>${netflixCategory === 'ทั้งหมด' ? 'หนังสั้นแนะนำสำหรับคุณ' : `หมวดหมู่: ${netflixCategory}`} (${filtered.length} เรื่อง)</span>`;
+      }
+
+      const trendingRow = document.getElementById('nf-row-trending');
+      trendingRow.innerHTML = filtered.length > 0
+        ? filtered.map(buildNetflixCard).join('')
+        : `<p class="text-xs text-gray-400 py-6">ไม่พบหนังสั้นตามเงื่อนไขที่เลือก</p>`;
+
+      const topRated = [...movies].sort((a, b) => parseFloat(getAvgRating(b)) - parseFloat(getAvgRating(a)));
+      document.getElementById('nf-row-top-rated-cards').innerHTML = topRated.map(buildNetflixCard).join('');
+
+      const myList = movies.filter(m => m.isLiked || m.isFavorite || m.userRating > 0);
+      document.getElementById('nf-row-mylist-cards').innerHTML = myList.length > 0
+        ? myList.map(buildNetflixCard).join('')
+        : `<p class="text-xs text-gray-400 py-6">กดถูกใจ บันทึก หรือให้คะแนนหนังสั้นเรื่องใดก็ได้ รายการจะมาแสดงที่นี่ทันที</p>`;
+    }
+
+    const FALLBACK_VIDEOS = [
+      "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
+      "https://media.w3.org/2010/05/sintel/trailer_hd.mp4",
+      "https://media.w3.org/2010/05/bunny/trailer.mp4"
+    ];
+
+    const movies = [
+      {
+        id: 1,
+        title: "คืนสุดท้ายที่สถานีรถไฟสายใต้",
+        director: "ณัฐพล วงศ์สุวรรณ",
+        category: "ดราม่า",
+        duration: 18,
+        ratingSum: 1675.8,
+        votes: 342,
+        likes: 1284,
+        isLiked: false,
+        isFavorite: false,
+        userRating: 0,
+        poster: "https://images.unsplash.com/photo-1536440136628-849c177e76a1?auto=format&fit=crop&w=800&q=80",
+        videoUrl: "https://media.w3.org/2010/05/sintel/trailer_hd.mp4",
+        synopsis: "ท่ามกลางสายฝนโปรยปรายก่อนรถไฟขบวนสุดท้ายจะออกจากชานชาลา คนแปลกหน้าสองคนได้บังเอิญพบกันพร้อมกับความลับในกระเป๋าเดินทางใบเก่าที่จะเปลี่ยนความทรงจำของพวกเขาไปตลอดกาล",
+        comments: [
+          { user: "พิมพ์ชนก", text: "ภาพสวยมาก แสงสีคือละมุนสุดๆ ตอนจบทำเอาน้ำตาซึมเลยครับ", time: "2 ชม. ที่แล้ว" },
+          { user: "กิตติภพ", text: "บทพูดน้อยแต่สื่ออารมณ์ได้ลึกซึ้งมาก สมรางวัลหนังสั้นยอดเยี่ยม", time: "1 วันที่แล้ว" }
+        ]
+      },
+      {
+        id: 2,
+        title: "สัญญาณจากดาวเคราะห์ดวงที่ 9",
+        director: "วรินทร์ธร สุขเกษม",
+        category: "ไซไฟ",
+        duration: 22,
+        ratingSum: 1029.0,
+        votes: 210,
+        likes: 945,
+        isLiked: false,
+        isFavorite: false,
+        userRating: 0,
+        poster: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=800&q=80",
+        videoUrl: "https://media.w3.org/2010/05/video/movie_300.mp4",
+        synopsis: "นักดาราศาสตร์ประจำหอดูดาวร้างกลางหุบเขา ได้รับรหัสมอร์สปริศนาที่ส่งตรงมาจากอวกาศห้วงลึก แต่เมื่อถอดรหัสสำเร็จ เขากลับพบว่ามันคือเสียงของตัวเขาเองในอีก 10 ปีข้างหน้า",
+        comments: [
+          { user: "ธนากร_SciFi", text: "พล็อตหักมุมตอนท้ายคือขนลุกมาก! งาน CG เกินเบอร์หนังสั้นไปไกล", time: "5 ชม. ที่แล้ว" }
+        ]
+      },
+      {
+        id: 3,
+        title: "ห้องเช่าหมายเลข 404 (ห้ามเปิดหลังเที่ยงคืน)",
+        director: "ศิริพร จันทร์ฉาย",
+        category: "สยองขวัญ",
+        duration: 14,
+        ratingSum: 864.5,
+        votes: 185,
+        likes: 812,
+        isLiked: false,
+        isFavorite: false,
+        userRating: 0,
+        poster: "https://images.unsplash.com/photo-1509248961158-e54f6934749c?auto=format&fit=crop&w=800&q=80",
+        videoUrl: "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
+        synopsis: "นักศึกษาสาวที่เพิ่งย้ายเข้าหอพักราคาถูกใจกลางเมือง พบกฎประหลาดที่แปะไว้หลังประตูห้อง แต่เสียงเคาะเบาๆ จากตู้เสื้อผ้าในคืนแรกกำลังทดสอบความกล้าของเธอ",
+        comments: [
+          { user: "มินตรา", text: "ดูคนเดียวตอนตีหนึ่งคือหลอนจริง จังหวะ Jump scare ทำถึงมาก", time: "3 วันที่แล้ว" }
+        ]
+      },
+      {
+        id: 4,
+        title: "ภารกิจส่งแกงเขียวหวานข้ามจักรวาล",
+        director: "ปิยะพงษ์ ฮาเฮ",
+        category: "ตลก",
+        duration: 11,
+        ratingSum: 1440.0,
+        votes: 300,
+        likes: 1520,
+        isLiked: false,
+        isFavorite: false,
+        userRating: 0,
+        poster: "https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=800&q=80",
+        videoUrl: "https://media.w3.org/2010/05/bunny/trailer.mp4",
+        synopsis: "เมื่อไรเดอร์หนุ่มสุดซวยรับออเดอร์ส่งอาหารให้ลูกค้าปริศนาในโกดังร้าง แต่ดันหลุดเข้าไปในวงล้อมของแก๊งมาเฟียที่กำลังเจรจาธุรกิจระดับชาติ ความวายป่วงจึงบังเกิดขึ้น",
+        comments: [
+          { user: "บอย_ท่าพระจันทร์", text: "ขำปอดโยกตั้งแต่ต้นจนจบ จังหวะโบ๊ะบ๊ะมาก แนะนำเลยครับ", time: "12 ชม. ที่แล้ว" }
+        ]
+      },
+      {
+        id: 5,
+        title: "ความทรงจำของหุ่นยนต์กระดาษ",
+        director: "อารยา ศิลป์สร้าง",
+        category: "แอนิเมชัน",
+        duration: 9,
+        ratingSum: 1235.0,
+        votes: 250,
+        likes: 1640,
+        isLiked: false,
+        isFavorite: false,
+        userRating: 0,
+        poster: "https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=800&q=80",
+        videoUrl: "https://media.w3.org/2010/05/bunny/movie.mp4",
+        synopsis: "แอนิเมชัน 3D ไร้บทพูด เล่าเรื่องราวของหุ่นยนต์ตัวจิ๋วที่ถูกสร้างจากเศษกระดาษในร้านหนังสือเก่า ที่พยายามออกตามหาเจ้าของเดิมผ่านฤดูกาลที่ผันเปลี่ยน",
+        comments: [
+          { user: "นลินี", text: "ดนตรีประกอบไพเราะมาก ดูจบแล้วอบอุ่นหัวใจสุดๆ", time: "4 วันที่แล้ว" }
+        ]
+      },
+      {
+        id: 6,
+        title: "หนังสั้นคัดสรรจาก YouTube (เริ่มนาทีที่ 17:08)",
+        director: "ช่องต้นฉบับบน YouTube",
+        category: "ดราม่า",
+        duration: 20,
+        ratingSum: 970.0,
+        votes: 200,
+        likes: 1120,
+        isLiked: false,
+        isFavorite: false,
+        userRating: 0,
+        poster: "https://img.youtube.com/vi/7jyKlJbL8wU/hqdefault.jpg",
+        videoUrl: "https://media.w3.org/2010/05/sintel/trailer_hd.mp4",
+        youtubeId: "7jyKlJbL8wU",
+        startSec: 1028,
+        synopsis: "หนังสั้นจากลิงก์ YouTube ที่คุณเลือกอัปโหลดเข้าสู่ ShortFlix Mobile App โดยตั้งค่าเวลาเริ่มต้นเล่นที่วินาทีที่ 1028 (17:08) พร้อมระบบกดถูกใจ ให้คะแนน 1-5 ดาว และแสดงความคิดเห็นได้ทันที",
+        comments: [
+          { user: "ผู้ชม ShortFlix", text: "เปิดดูต่อจากนาทีที่ 17:08 ได้ลื่นมากครับ", time: "เมื่อสักครู่" }
+        ]
+      }
+    ];
+
+    let activeTab = 'home';
+    let homeCategory = 'ทั้งหมด';
+    let exploreSort = 'rating';
+    let profileSubTab = 'rated';
+    let currentPlayerMovieId = null;
+    let ratingSheetMovieId = null;
+    let selectedSheetStars = 0;
+    let currentUser = null;
+    let authMode = 'login';
+    let fallbackIndex = 0;
+
+    // DOM Elements สำหรับ Video Player
+    const mobileVideo = document.getElementById('mobile-video');
+    const mobileYoutubeFrame = document.getElementById('mobile-youtube-frame');
+    const mobileProgress = document.getElementById('mobile-progress');
+    const mobileTime = document.getElementById('mobile-time');
+    const mobilePlayBtn = document.getElementById('mobile-play-btn');
+    const mobileCenterPlay = document.getElementById('mobile-center-play');
+
+    // แปลงลิงก์ YouTube และพารามิเตอร์เวลา (&t=1028s หรือ ?start=1028) เป็นวินาทีและ Video ID
+    function parseYouTubeUrl(rawUrl) {
+      if (!rawUrl) return null;
+      const trimmed = rawUrl.trim();
+      const idMatch = trimmed.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+      if (!idMatch) return null;
+
+      let startSec = 0;
+      const tMatch = trimmed.match(/[?&](?:t|start)=([0-9]+s?|[0-9]+m[0-9]+s?)/i);
+      if (tMatch) {
+        const val = tMatch[1];
+        if (/^\d+s?$/i.test(val)) {
+          startSec = parseInt(val, 10) || 0;
+        } else {
+          const minPart = val.match(/(\d+)m/i);
+          const secPart = val.match(/(\d+)s/i);
+          startSec = ((minPart ? parseInt(minPart[1], 10) : 0) * 60) + (secPart ? parseInt(secPart[1], 10) : 0);
+        }
+      }
+      return { youtubeId: idMatch[1], startSec };
+    }
+
+    // ==========================================
+    // 2. Helper Functions
+    // ==========================================
+    function getAvgRating(m) {
+      return m.votes === 0 ? "0.0" : (m.ratingSum / m.votes).toFixed(1);
+    }
+
+    function fmtNum(n) {
+      return n.toLocaleString('th-TH');
+    }
+
+    function fmtTime(sec) {
+      if (isNaN(sec)) return "00:00";
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+    }
+
+    let toastTimer = null;
+    function showToast(msg, iconClass = 'fa-circle-check text-accentRed') {
+      const toast = document.getElementById('app-toast');
+      document.getElementById('app-toast-text').textContent = msg;
+      document.getElementById('app-toast-icon').className = `fa-solid ${iconClass}`;
+      toast.classList.remove('opacity-0', '-translate-y-3');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', '-translate-y-3');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2400);
+    }
+
+    // ==========================================
+    // 3. Navigation & Tab Switching
+    // ==========================================
+    function switchTab(tabName) {
+      activeTab = tabName;
+      document.querySelectorAll('.app-tab').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+        btn.classList.remove('text-accentRed');
+        btn.classList.add('text-gray-400');
+      });
+      const activeBtn = document.getElementById(`nav-btn-${tabName}`);
+      activeBtn.classList.remove('text-gray-400');
+      activeBtn.classList.add('text-accentRed');
+
+      if (tabName === 'home') renderHomeTab();
+      if (tabName === 'feed') renderFeedTab();
+      if (tabName === 'explore') renderExploreTab();
+      if (tabName === 'profile') renderProfileTab();
+    }
+
+    function refreshAllViews() {
+      updateHeroUI();
+      if (document.body.classList.contains('desktop-wide-mode')) {
+        renderNetflixDesktop();
+      }
+      if (activeTab === 'home') renderHomeTab();
+      if (activeTab === 'feed') renderFeedTab();
+      if (activeTab === 'explore') renderExploreTab();
+      if (activeTab === 'profile') renderProfileTab();
+      if (currentPlayerMovieId) updatePlayerInteractiveUI();
+      updateProfileBadge();
+    }
+
+    function updateProfileBadge() {
+      const hasActivity = movies.some(m => m.isLiked || m.userRating > 0 || m.isFavorite);
+      document.getElementById('nav-profile-dot').classList.toggle('hidden', !hasActivity);
+    }
+
+    // ==========================================
+    // 4. TAB 1: Home Screen Rendering
+    // ==========================================
+    function updateHeroUI() {
+      const hero = movies[0];
+      if (!hero) return;
+      document.getElementById('home-hero-rating').textContent = getAvgRating(hero);
+      document.getElementById('home-hero-likes').textContent = fmtNum(hero.likes);
+      const icon = document.getElementById('home-hero-like-icon');
+      icon.className = hero.isLiked ? 'fa-solid fa-heart text-base text-accentRed animate-heart' : 'fa-regular fa-heart text-base';
+    }
+
+    function renderHomeTab() {
+      updateHeroUI();
+      const filtered = movies.filter(m => homeCategory === 'ทั้งหมด' || m.category === homeCategory);
+      document.getElementById('home-list-count').textContent = `${filtered.length} เรื่อง`;
+
+      const container = document.getElementById('home-movies-list');
+      container.innerHTML = filtered.map(m => `
+        <div onclick="openMobilePlayer(${m.id})" class="bg-surface border border-white/10 rounded-2xl p-2.5 flex gap-3 items-center active:scale-[0.99] transition-transform cursor-pointer">
+          <div class="relative w-28 h-20 rounded-xl overflow-hidden bg-black shrink-0">
+            <img src="${m.poster}" alt="${m.title}" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/300x200/14161D/FF4D4D?text=ShortFlix'">
+            <span class="absolute bottom-1 right-1 bg-black/80 text-[9px] text-white px-1.5 py-0.5 rounded">${m.duration} น.</span>
+          </div>
+          <div class="flex-1 min-w-0">
+            <span class="text-[10px] font-semibold text-accentRed">${m.category}</span>
+            <h3 class="font-display font-semibold text-sm text-white truncate">${m.title}</h3>
+            <p class="text-[11px] text-gray-400 truncate">${m.director}</p>
+            <div class="flex items-center gap-3 mt-1.5">
+              <button onclick="openRatingSheet(${m.id}, event)" class="flex items-center gap-1 text-[11px] font-bold text-starGold">
+                <i class="fa-solid fa-star"></i>
+                <span>${getAvgRating(m)}</span>
+                ${m.userRating > 0 ? `<span class="text-[9px] bg-starGold/20 px-1 rounded">คุณ:${m.userRating}★</span>` : ''}
+              </button>
+              <button onclick="toggleLike(${m.id}, event)" class="flex items-center gap-1 text-[11px] ${m.isLiked ? 'text-accentRed font-semibold' : 'text-gray-400'}">
+                <i class="${m.isLiked ? 'fa-solid' : 'fa-regular'} fa-heart"></i>
+                <span>${fmtNum(m.likes)}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    document.querySelectorAll('.home-cat-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.home-cat-btn').forEach(b => {
+          b.className = 'home-cat-btn px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap bg-surface text-gray-300 border border-white/5';
+        });
+        btn.className = 'home-cat-btn px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap bg-accentRed text-white';
+        homeCategory = btn.dataset.cat;
+        renderHomeTab();
+      });
+    });
+
+    // ==========================================
+    // 5. TAB 2: Vertical Swipe Feed (Reels Style)
+    // ==========================================
+    function renderFeedTab() {
+      const container = document.getElementById('vertical-feed-container');
+      container.innerHTML = movies.map(m => `
+        <div class="snap-item relative w-full h-full bg-black flex flex-col justify-end overflow-hidden">
+          <img src="${m.poster}" alt="${m.title}" class="absolute inset-0 w-full h-full object-cover opacity-75" onerror="this.src='https://placehold.co/450x800/090A0D/FF4D4D?text=ShortFlix'">
+          <div class="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-black/40"></div>
+
+          <!-- Center Play Button -->
+          <button onclick="openMobilePlayer(${m.id})" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-16 h-16 rounded-full bg-accentRed/90 text-white flex items-center justify-center text-2xl shadow-2xl active:scale-90 transition-transform">
+            <i class="fa-solid fa-play ml-1"></i>
+          </button>
+
+          <!-- Right Floating Action Column -->
+          <div class="absolute right-3 bottom-28 z-10 flex flex-col items-center gap-4">
+            <button onclick="toggleLike(${m.id}, event)" class="flex flex-col items-center gap-1">
+              <div class="w-11 h-11 rounded-full bg-black/50 backdrop-blur-md border border-white/15 flex items-center justify-center text-lg ${m.isLiked ? 'text-accentRed' : 'text-white'}">
+                <i class="${m.isLiked ? 'fa-solid animate-heart' : 'fa-regular'} fa-heart"></i>
+              </div>
+              <span class="text-[11px] font-semibold text-white drop-shadow">${fmtNum(m.likes)}</span>
+            </button>
+
+            <button onclick="openRatingSheet(${m.id}, event)" class="flex flex-col items-center gap-1">
+              <div class="w-11 h-11 rounded-full bg-black/50 backdrop-blur-md border border-white/15 flex items-center justify-center text-lg text-starGold">
+                <i class="fa-solid fa-star"></i>
+              </div>
+              <span class="text-[11px] font-semibold text-starGold drop-shadow">${getAvgRating(m)}</span>
+            </button>
+
+            <button onclick="toggleFavorite(${m.id}, event)" class="flex flex-col items-center gap-1">
+              <div class="w-11 h-11 rounded-full bg-black/50 backdrop-blur-md border border-white/15 flex items-center justify-center text-lg ${m.isFavorite ? 'text-starGold' : 'text-white'}">
+                <i class="${m.isFavorite ? 'fa-solid' : 'fa-regular'} fa-bookmark"></i>
+              </div>
+              <span class="text-[10px] text-gray-200 drop-shadow">บันทึก</span>
+            </button>
+          </div>
+
+          <!-- Bottom Story Info -->
+          <div class="relative z-10 p-4 pb-24 pr-16 space-y-1.5">
+            <span class="inline-block px-2.5 py-0.5 rounded-md bg-accentRed text-white text-[10px] font-bold">${m.category} • ${m.duration} นาที</span>
+            <h3 onclick="openMobilePlayer(${m.id})" class="font-display font-bold text-lg text-white leading-snug cursor-pointer">${m.title}</h3>
+            <p class="text-xs text-gray-300 line-clamp-2">${m.synopsis}</p>
+            <p class="text-[11px] text-gray-400">ผู้กำกับ: ${m.director}</p>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ==========================================
+    // 6. TAB 3: Explore & Search
+    // ==========================================
+    function setExploreSort(sortKey) {
+      exploreSort = sortKey;
+      document.querySelectorAll('.explore-sort-btn').forEach(btn => {
+        btn.className = 'explore-sort-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-surface text-gray-300 whitespace-nowrap';
+      });
+      document.getElementById(`sort-pill-${sortKey}`).className = 'explore-sort-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-accentRed text-white whitespace-nowrap';
+      renderExploreTab();
+    }
+
+    function clearMobileSearch() {
+      const input = document.getElementById('mobile-search-input');
+      input.value = '';
+      document.getElementById('mobile-clear-search').classList.add('hidden');
+      renderExploreTab();
+    }
+
+    document.getElementById('mobile-search-input').addEventListener('input', (e) => {
+      document.getElementById('mobile-clear-search').classList.toggle('hidden', e.target.value.length === 0);
+      renderExploreTab();
+    });
+
+    function renderExploreTab() {
+      const q = document.getElementById('mobile-search-input').value.trim().toLowerCase();
+      let list = movies.filter(m =>
+        m.title.toLowerCase().includes(q) ||
+        m.director.toLowerCase().includes(q) ||
+        m.category.toLowerCase().includes(q)
+      );
+
+      list.sort((a, b) => {
+        if (exploreSort === 'rating') return parseFloat(getAvgRating(b)) - parseFloat(getAvgRating(a));
+        if (exploreSort === 'likes') return b.likes - a.likes;
+        return a.duration - b.duration;
+      });
+
+      const container = document.getElementById('explore-results-list');
+      if (list.length === 0) {
+        container.innerHTML = `<p class="text-center text-xs text-gray-500 py-10">ไม่พบหนังสั้นที่ตรงกับคำค้นหา</p>`;
+        return;
+      }
+
+      container.innerHTML = list.map((m, idx) => `
+        <div onclick="openMobilePlayer(${m.id})" class="bg-surface border border-white/10 rounded-2xl p-3 flex items-center gap-3 cursor-pointer">
+          <span class="font-display font-bold text-base w-5 text-center ${idx < 3 ? 'text-accentRed' : 'text-gray-500'}">${idx + 1}</span>
+          <img src="${m.poster}" alt="${m.title}" class="w-16 h-16 rounded-xl object-cover shrink-0" onerror="this.src='https://placehold.co/150x150/14161D/FF4D4D?text=SF'">
+          <div class="flex-1 min-w-0">
+            <h4 class="font-display font-semibold text-sm text-white truncate">${m.title}</h4>
+            <p class="text-[11px] text-gray-400 truncate">${m.category} • ${m.duration} นาที</p>
+            <div class="flex items-center gap-3 mt-1 text-[11px]">
+              <span class="text-starGold font-bold"><i class="fa-solid fa-star mr-0.5"></i>${getAvgRating(m)}</span>
+              <span class="text-gray-400"><i class="fa-solid fa-heart text-accentRed mr-0.5"></i>${fmtNum(m.likes)}</span>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ==========================================
+    // 7. TAB 4: Profile & History
+    // ==========================================
+    function switchProfileSubTab(sub) {
+      profileSubTab = sub;
+      document.getElementById('subtab-rated').className = sub === 'rated'
+        ? 'flex-1 pb-2.5 text-xs font-semibold text-accentRed border-b-2 border-accentRed'
+        : 'flex-1 pb-2.5 text-xs font-medium text-gray-400';
+      document.getElementById('subtab-favorites').className = sub === 'favorites'
+        ? 'flex-1 pb-2.5 text-xs font-semibold text-accentRed border-b-2 border-accentRed'
+        : 'flex-1 pb-2.5 text-xs font-medium text-gray-400';
+      renderProfileTab();
+    }
+
+    function renderProfileTab() {
+      const likedMovies = movies.filter(m => m.isLiked);
+      const ratedMovies = movies.filter(m => m.userRating > 0);
+      const favMovies = movies.filter(m => m.isFavorite);
+
+      document.getElementById('stat-liked-count').textContent = likedMovies.length;
+      document.getElementById('stat-rated-count').textContent = ratedMovies.length;
+      document.getElementById('stat-fav-count').textContent = favMovies.length;
+
+      const list = profileSubTab === 'rated' ? ratedMovies : favMovies;
+      const container = document.getElementById('profile-list-container');
+
+      if (list.length === 0) {
+        container.innerHTML = `<p class="text-center text-xs text-gray-500 py-8">${profileSubTab === 'rated' ? 'คุณยังไม่ได้ให้คะแนนหนังสั้นเรื่องใด' : 'ยังไม่มีรายการโปรดที่บันทึกไว้'}</p>`;
+        return;
+      }
+
+      container.innerHTML = list.map(m => `
+        <div onclick="openMobilePlayer(${m.id})" class="bg-surface border border-white/10 rounded-2xl p-2.5 flex items-center gap-3 cursor-pointer">
+          <img src="${m.poster}" alt="${m.title}" class="w-20 h-14 rounded-xl object-cover shrink-0">
+          <div class="flex-1 min-w-0">
+            <h4 class="font-display font-semibold text-xs text-white truncate">${m.title}</h4>
+            <p class="text-[11px] text-gray-400">${m.category} • ${m.duration} นาที</p>
+            ${m.userRating > 0 ? `<span class="inline-block mt-1 text-[10px] bg-starGold/20 text-starGold px-2 py-0.5 rounded font-semibold">คุณให้ ${m.userRating} ดาว</span>` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ==========================================
+    // 8. Like, Favorite & Bottom Sheet Rating
+    // ==========================================
+    function toggleLike(id, e) {
+      if (e) e.stopPropagation();
+      const m = movies.find(item => item.id === id);
+      if (!m) return;
+      m.isLiked = !m.isLiked;
+      m.likes += m.isLiked ? 1 : -1;
+      if (m.isLiked) showToast(`ถูกใจ "${m.title}" แล้ว`, 'fa-heart text-accentRed');
+      refreshAllViews();
+    }
+
+    function toggleFavorite(id, e) {
+      if (e) e.stopPropagation();
+      const m = movies.find(item => item.id === id);
+      if (!m) return;
+      m.isFavorite = !m.isFavorite;
+      showToast(m.isFavorite ? 'บันทึกในรายการโปรดแล้ว' : 'นำออกจากรายการโปรดแล้ว', 'fa-bookmark text-starGold');
+      refreshAllViews();
+    }
+
+    const STAR_CAPTIONS = [
+      "แตะที่ดาวเพื่อให้คะแนน",
+      "1 ดาว - พอใช้ ยังไม่ค่อยโดนใจ",
+      "2 ดาว - ดูได้เพลินๆ",
+      "3 ดาว - สนุกดี น่าติดตาม",
+      "4 ดาว - ยอดเยี่ยม ประทับใจมาก!",
+      "5 ดาว - มาสเตอร์พีซ! ห้ามพลาดเด็ดขาด"
+    ];
+
+    function openRatingSheet(id, e) {
+      if (e) e.stopPropagation();
+      const m = movies.find(item => item.id === id);
+      if (!m) return;
+
+      ratingSheetMovieId = id;
+      selectedSheetStars = m.userRating || 5;
+
+      document.getElementById('sheet-movie-title').textContent = m.title;
+      document.getElementById('sheet-avg-score').textContent = getAvgRating(m);
+      document.getElementById('sheet-votes-count').textContent = fmtNum(m.votes);
+
+      selectSheetStar(selectedSheetStars);
+      const backdrop = document.getElementById('rating-sheet-backdrop');
+      backdrop.classList.remove('hidden');
+      backdrop.classList.add('flex');
+    }
+
+    function closeRatingSheet() {
+      const backdrop = document.getElementById('rating-sheet-backdrop');
+      backdrop.classList.add('hidden');
+      backdrop.classList.remove('flex');
+      ratingSheetMovieId = null;
+    }
+
+    function selectSheetStar(count) {
+      selectedSheetStars = count;
+      document.getElementById('sheet-rating-caption').textContent = STAR_CAPTIONS[count] || STAR_CAPTIONS[0];
+      document.querySelectorAll('.sheet-star').forEach(btn => {
+        const val = parseInt(btn.dataset.star);
+        btn.classList.toggle('text-starGold', val <= count);
+        btn.classList.toggle('text-gray-600', val > count);
+      });
+    }
+
+    function confirmSheetRating() {
+      if (!ratingSheetMovieId || selectedSheetStars < 1) return;
+      const m = movies.find(item => item.id === ratingSheetMovieId);
+      if (!m) return;
+
+      if (m.userRating === 0) {
+        m.ratingSum += selectedSheetStars;
+        m.votes += 1;
+      } else {
+        m.ratingSum = m.ratingSum - m.userRating + selectedSheetStars;
+      }
+      m.userRating = selectedSheetStars;
+
+      showToast(`ให้คะแนน ${selectedSheetStars} ดาว เรียบร้อยแล้ว!`, 'fa-star text-starGold');
+      closeRatingSheet();
+      refreshAllViews();
+    }
+
+    // ==========================================
+    // 9. Mobile Fullscreen Video Player
+    // ==========================================
+    function safePlayMobileVideo() {
+      const p = mobileVideo.play();
+      if (p !== undefined) {
+        p.then(() => {
+          mobilePlayBtn.innerHTML = '<i class="fa-solid fa-pause"></i>';
+          mobileCenterPlay.classList.add('hidden');
+        }).catch(() => {
+          mobilePlayBtn.innerHTML = '<i class="fa-solid fa-play"></i>';
+          mobileCenterPlay.classList.remove('hidden');
+        });
+      }
+    }
+
+    mobileVideo.addEventListener('error', () => {
+      if (!currentPlayerMovieId) return;
+      if (fallbackIndex < FALLBACK_VIDEOS.length) {
+        const nextSrc = FALLBACK_VIDEOS[fallbackIndex++];
+        if (mobileVideo.src !== nextSrc) {
+          mobileVideo.src = nextSrc;
+          mobileVideo.load();
+          safePlayMobileVideo();
+        }
+      }
+    });
+
+    function openMobilePlayer(id) {
+      const m = movies.find(item => item.id === id);
+      if (!m) return;
+
+      currentPlayerMovieId = id;
+      fallbackIndex = 0;
+
+      document.getElementById('player-category-pill').textContent = m.category;
+      document.getElementById('player-title').textContent = m.title;
+      document.getElementById('player-director').textContent = m.director;
+      document.getElementById('player-duration').textContent = `${m.duration} นาที`;
+      document.getElementById('player-synopsis').textContent = m.synopsis;
+
+      if (m.youtubeId) {
+        // เล่นผ่าน YouTube Iframe และตั้งเวลาเริ่มต้นตาม startSec (เช่น 1028 วินาที)
+        mobileVideo.pause();
+        mobileVideo.classList.add('hidden');
+        mobileCenterPlay.classList.add('hidden');
+        mobileYoutubeFrame.classList.remove('hidden');
+        const startParam = m.startSec ? `&start=${m.startSec}` : '';
+        mobileYoutubeFrame.src = `https://www.youtube.com/embed/${m.youtubeId}?autoplay=1${startParam}`;
+      } else {
+        // เล่นไฟล์ MP4 มาตรฐาน
+        mobileYoutubeFrame.classList.add('hidden');
+        mobileYoutubeFrame.src = '';
+        mobileVideo.classList.remove('hidden');
+        mobileVideo.pause();
+        mobileVideo.poster = m.poster;
+        document.getElementById('mobile-video-source').src = m.videoUrl;
+        mobileVideo.src = m.videoUrl;
+        mobileVideo.load();
+        mobileProgress.value = 0;
+        mobileTime.textContent = "00:00";
+        mobilePlayBtn.innerHTML = '<i class="fa-solid fa-play"></i>';
+        mobileCenterPlay.classList.remove('hidden');
+        safePlayMobileVideo();
+      }
+
+      updatePlayerInteractiveUI();
+      renderPlayerComments();
+
+      const screen = document.getElementById('mobile-player-screen');
+      screen.classList.remove('hidden');
+      screen.classList.add('flex');
+    }
+
+    function closeMobilePlayer() {
+      currentPlayerMovieId = null;
+      mobileYoutubeFrame.src = '';
+      mobileYoutubeFrame.classList.add('hidden');
+      mobileVideo.classList.remove('hidden');
+      mobileVideo.pause();
+      mobileVideo.removeAttribute('src');
+      mobileVideo.load();
+      const screen = document.getElementById('mobile-player-screen');
+      screen.classList.add('hidden');
+      screen.classList.remove('flex');
+    }
+
+    function updatePlayerInteractiveUI() {
+      const m = movies.find(item => item.id === currentPlayerMovieId);
+      if (!m) return;
+
+      document.getElementById('player-like-count').textContent = fmtNum(m.likes);
+      const likeIcon = document.getElementById('player-like-icon');
+      const likeBtn = document.getElementById('player-like-btn');
+      if (m.isLiked) {
+        likeIcon.className = 'fa-solid fa-heart text-base text-accentRed animate-heart';
+        likeBtn.classList.add('border-accentRed', 'text-accentRed');
+      } else {
+        likeIcon.className = 'fa-regular fa-heart text-base';
+        likeBtn.classList.remove('border-accentRed', 'text-accentRed');
+      }
+
+      document.getElementById('player-avg-rating').textContent = getAvgRating(m);
+      document.getElementById('player-rate-label').textContent = m.userRating > 0 ? `คุณให้ ${m.userRating} ดาว` : 'ให้คะแนนดาว';
+
+      const favIcon = document.getElementById('player-fav-icon');
+      const favText = document.getElementById('player-fav-text');
+      if (m.isFavorite) {
+        favIcon.className = 'fa-solid fa-bookmark text-base text-starGold';
+        favText.textContent = 'บันทึกแล้ว';
+      } else {
+        favIcon.className = 'fa-regular fa-bookmark text-base';
+        favText.textContent = 'บันทึก';
+      }
+    }
+
+    function handlePlayerLike() {
+      if (currentPlayerMovieId) toggleLike(currentPlayerMovieId);
+    }
+
+    function handlePlayerFav() {
+      if (currentPlayerMovieId) toggleFavorite(currentPlayerMovieId);
+    }
+
+    function copyMobileShare() {
+      const temp = document.createElement('input');
+      temp.value = window.location.href;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      document.body.removeChild(temp);
+      showToast('คัดลอกลิงก์หนังสั้นแล้ว', 'fa-link text-accentRed');
+    }
+
+    function renderPlayerComments() {
+      const m = movies.find(item => item.id === currentPlayerMovieId);
+      if (!m) return;
+      document.getElementById('player-comment-count').textContent = m.comments.length;
+      const list = document.getElementById('player-comments-list');
+      if (m.comments.length === 0) {
+        list.innerHTML = `<p class="text-center text-[11px] text-gray-500 py-4">ยังไม่มีความคิดเห็น เป็นคนแรกที่คอมเมนต์เลย!</p>`;
+        return;
+      }
+      list.innerHTML = m.comments.map(c => `
+        <div class="bg-surface border border-white/5 rounded-xl p-2.5 space-y-1">
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="font-semibold text-gray-200">${c.user}</span>
+            <span class="text-[10px] text-gray-500">${c.time}</span>
+          </div>
+          <p class="text-xs text-gray-300">${c.text}</p>
+        </div>
+      `).join('');
+    }
+
+    function submitMobileComment(e) {
+      e.preventDefault();
+      if (!currentPlayerMovieId) return;
+      const input = document.getElementById('mobile-comment-input');
+      const text = input.value.trim();
+      if (!text) return;
+      const m = movies.find(item => item.id === currentPlayerMovieId);
+      m.comments.unshift({
+        user: currentUser ? currentUser.name : 'ผู้ชม (คุณ)',
+        text,
+        time: 'เมื่อสักครู่'
+      });
+      input.value = '';
+      renderPlayerComments();
+      showToast('ส่งความคิดเห็นแล้ว', 'fa-comment text-accentRed');
+    }
+
+    // ==========================================
+    // 10. Auth (Login/Register) & Admin-Only Upload
+    // ==========================================
+    const ADMIN_EMAIL = 'admin@shortflix.app';
+
+    function isAdminUser() {
+      return currentUser && currentUser.email.toLowerCase() === ADMIN_EMAIL;
+    }
+
+    function fillAdminCredentials() {
+      setAuthMode('login');
+      document.getElementById('auth-email-input').value = ADMIN_EMAIL;
+      document.getElementById('auth-pass-input').value = 'admin1234';
+      showToast('กรอกข้อมูลแอดมินแล้ว กดเข้าสู่ระบบได้เลย', 'fa-shield-halved text-accentRed');
+    }
+
+    function openAuthModal() {
+      if (currentUser) {
+        currentUser = null;
+        updateUserProfileUI();
+        showToast('ออกจากระบบเรียบร้อยแล้ว', 'fa-right-from-bracket text-gray-300');
+        return;
+      }
+      const modal = document.getElementById('auth-modal-backdrop');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeAuthModal() {
+      const modal = document.getElementById('auth-modal-backdrop');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      const isReg = mode === 'register';
+      document.getElementById('auth-name-field').classList.toggle('hidden', !isReg);
+      document.getElementById('auth-modal-title').textContent = isReg ? 'สมัครสมาชิก ShortFlix' : 'เข้าสู่ระบบ ShortFlix';
+      document.getElementById('auth-submit-btn').textContent = isReg ? 'สร้างบัญชีและเข้าสู่ระบบ' : 'เข้าสู่ระบบทันที';
+
+      document.getElementById('auth-tab-login').className = !isReg ? 'py-1.5 rounded-lg bg-accentRed text-white' : 'py-1.5 rounded-lg text-gray-400';
+      document.getElementById('auth-tab-register').className = isReg ? 'py-1.5 rounded-lg bg-accentRed text-white' : 'py-1.5 rounded-lg text-gray-400';
+    }
+
+    function submitAuthForm(e) {
+      e.preventDefault();
+      const email = document.getElementById('auth-email-input').value.trim();
+      const customName = document.getElementById('auth-name-input').value.trim();
+      const isOwner = email.toLowerCase() === ADMIN_EMAIL;
+      const displayName = isOwner
+        ? 'เจ้าของแอป (Admin)'
+        : ((authMode === 'register' && customName) ? customName : email.split('@')[0]);
+
+      currentUser = {
+        name: displayName,
+        email: email,
+        isAdmin: isOwner
+      };
+
+      updateUserProfileUI();
+      closeAuthModal();
+      showToast(
+        isOwner ? 'เข้าสู่ระบบในฐานะเจ้าของแอป (เปิดสิทธิ์อัปโหลดแล้ว)' : `ยินดีต้อนรับคุณ ${displayName}!`,
+        isOwner ? 'fa-shield-halved text-accentRed' : 'fa-circle-check text-accentRed'
+      );
+    }
+
+    function updateUserProfileUI() {
+      const nameEl = document.getElementById('profile-display-name');
+      const userEl = document.getElementById('profile-username');
+      const avatarEl = document.getElementById('profile-avatar');
+      const btnEl = document.getElementById('auth-action-btn');
+      const headerUploadBtn = document.getElementById('header-admin-upload-btn');
+      const profileUploadBanner = document.getElementById('profile-admin-upload-banner');
+      const nfUploadBtn = document.getElementById('nf-admin-upload-btn');
+      const nfAuthLabel = document.getElementById('nf-auth-label');
+
+      const adminActive = isAdminUser();
+
+      // แสดงปุ่มอัปโหลดเฉพาะเจ้าของแอป (Admin) เท่านั้น
+      headerUploadBtn.classList.toggle('hidden', !adminActive);
+      headerUploadBtn.classList.toggle('flex', adminActive);
+      profileUploadBanner.classList.toggle('hidden', !adminActive);
+      profileUploadBanner.classList.toggle('flex', adminActive);
+      if (nfUploadBtn) {
+        nfUploadBtn.classList.toggle('hidden', !adminActive);
+        nfUploadBtn.classList.toggle('flex', adminActive);
+      }
+
+      if (currentUser) {
+        nameEl.textContent = currentUser.name;
+        userEl.textContent = currentUser.email;
+        avatarEl.textContent = adminActive ? 'AD' : currentUser.name.slice(0, 2).toUpperCase();
+        btnEl.textContent = 'ออกจากระบบ';
+        btnEl.className = 'px-3 py-1.5 rounded-full bg-surfaceLight border border-white/15 text-gray-300 text-[11px] font-semibold active:scale-95 transition-transform';
+        if (nfAuthLabel) nfAuthLabel.textContent = `${currentUser.name} (ออก)`;
+      } else {
+        nameEl.textContent = 'ผู้เยี่ยมชม (Guest)';
+        userEl.textContent = 'ยังไม่ได้เข้าสู่ระบบ';
+        avatarEl.textContent = 'SF';
+        btnEl.textContent = 'เข้าสู่ระบบ';
+        btnEl.className = 'px-3 py-1.5 rounded-full bg-accentRed text-white text-[11px] font-semibold shadow-md shadow-accentRed/25 active:scale-95 transition-transform';
+        if (nfAuthLabel) nfAuthLabel.textContent = 'เข้าสู่ระบบ';
+      }
+    }
+
+    function openUploadSheet() {
+      if (!isAdminUser()) {
+        showToast('เฉพาะเจ้าของแอปเท่านั้นที่สามารถอัปโหลดหนังสั้นได้', 'fa-lock text-accentRed');
+        return;
+      }
+      document.getElementById('up-director').value = currentUser.name;
+      const sheet = document.getElementById('upload-sheet-backdrop');
+      sheet.classList.remove('hidden');
+      sheet.classList.add('flex');
+    }
+
+    function closeUploadSheet() {
+      const sheet = document.getElementById('upload-sheet-backdrop');
+      sheet.classList.add('hidden');
+      sheet.classList.remove('flex');
+    }
+
+    function submitNewShortFilm(e) {
+      e.preventDefault();
+      if (!isAdminUser()) {
+        showToast('ไม่มีสิทธิ์อัปโหลดหนังสั้น', 'fa-lock text-accentRed');
+        closeUploadSheet();
+        return;
+      }
+      const title = document.getElementById('up-title').value.trim();
+      const ytRaw = document.getElementById('up-youtube-url').value.trim();
+      const ytParsed = parseYouTubeUrl(ytRaw);
+      const category = document.getElementById('up-category').value;
+      const duration = parseInt(document.getElementById('up-duration').value) || 10;
+      const director = document.getElementById('up-director').value.trim();
+      const synopsis = document.getElementById('up-synopsis').value.trim();
+
+      if (!title || !director || !synopsis) return;
+
+      const samplePosters = [
+        "https://images.unsplash.com/photo-1485846234645-a62644f84728?auto=format&fit=crop&w=800&q=80",
+        "https://images.unsplash.com/photo-1478720568477-152d9b164e26?auto=format&fit=crop&w=800&q=80",
+        "https://images.unsplash.com/photo-1440404653325-ab127d49abc1?auto=format&fit=crop&w=800&q=80"
+      ];
+
+      const newFilm = {
+        id: Date.now(),
+        title,
+        director,
+        category,
+        duration,
+        ratingSum: 5.0,
+        votes: 1,
+        likes: 1,
+        isLiked: true,
+        isFavorite: false,
+        userRating: 0,
+        poster: ytParsed ? `https://img.youtube.com/vi/${ytParsed.youtubeId}/hqdefault.jpg` : samplePosters[movies.length % samplePosters.length],
+        videoUrl: FALLBACK_VIDEOS[movies.length % FALLBACK_VIDEOS.length],
+        youtubeId: ytParsed ? ytParsed.youtubeId : null,
+        startSec: ytParsed ? ytParsed.startSec : 0,
+        synopsis,
+        comments: []
+      };
+
+      movies.unshift(newFilm);
+      e.target.reset();
+      closeUploadSheet();
+      switchTab('home');
+      refreshAllViews();
+      showToast(`เผยแพร่ "${title}" เรียบร้อยแล้ว!`, 'fa-clapperboard text-accentRed');
+    }
+
+    function toggleMobilePlay() {
+      if (mobileVideo.paused || mobileVideo.ended) {
+        safePlayMobileVideo();
+      } else {
+        mobileVideo.pause();
+        mobilePlayBtn.innerHTML = '<i class="fa-solid fa-play"></i>';
+        mobileCenterPlay.classList.remove('hidden');
+      }
+    }
+
+    mobileVideo.addEventListener('click', toggleMobilePlay);
+    mobileVideo.addEventListener('timeupdate', () => {
+      if (mobileVideo.duration) {
+        mobileProgress.value = (mobileVideo.currentTime / mobileVideo.duration) * 100;
+        mobileTime.textContent = fmtTime(mobileVideo.currentTime);
+      }
+    });
+    mobileProgress.addEventListener('input', () => {
+      if (mobileVideo.duration) {
+        mobileVideo.currentTime = (mobileProgress.value / 100) * mobileVideo.duration;
+      }
+    });
+
+    // Init App
+    window.addEventListener('DOMContentLoaded', () => {
+      renderHomeTab();
+      if (isDesktopViewport()) {
+        setDesktopMode('desktop', true);
+      }
+    });
+  </script>
+</body>
+</html>
